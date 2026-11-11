@@ -21,9 +21,14 @@ def get_staged_files():
 
 
 def find_matches(pattern, files):
-    """Find files where pattern is a substring of the basename."""
+    """Match basenames first, falling back to full paths if none match."""
     pattern_lower = pattern.lower()
-    return [f for f in files if pattern_lower in os.path.basename(f).lower()]
+    basename_matches = [
+        f for f in files if pattern_lower in os.path.basename(f).lower()
+    ]
+    if basename_matches:
+        return basename_matches
+    return [f for f in files if pattern_lower in f.lower()]
 
 
 def git_unstage(files):
@@ -41,7 +46,8 @@ def main():
         box_line("   Usage: gr <pattern> [pattern2 ...]")
         box_line("          gr .                  unstage everything")
         box_line()
-        box_line("   Matches staged files whose basename contains <pattern>.")
+        box_line("   Matches staged files by basename first.")
+        box_line("   If no basenames match, searches full paths for <pattern>.")
         box_line("   Flags and '.' pass straight to 'git reset HEAD'.")
         box_line()
         box_line("   ── git reset --help ──")

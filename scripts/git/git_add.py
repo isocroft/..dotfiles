@@ -10,7 +10,7 @@ from boxprint import box_top, box_bottom, box_line
 
 
 def get_changed_files():
-    """Return list of files with uncommitted changes (modified, untracked, deleted)."""
+    """Return files with unstaged changes, including untracked files."""
     result = subprocess.run(
         ["git", "status", "--porcelain", "-uall"],
         capture_output=True, text=True
@@ -21,6 +21,9 @@ def get_changed_files():
     for line in result.stdout.splitlines():
         if len(line) < 4:
             continue
+        # The second status column describes worktree changes, not staged changes.
+        if line[1] == " ":
+            continue
         filepath = line[3:].strip('"')
         if " -> " in filepath:
             filepath = filepath.split(" -> ")[-1].strip('"')
@@ -29,9 +32,14 @@ def get_changed_files():
 
 
 def find_matches(pattern, files):
-    """Find files where pattern is a substring of the basename."""
+    """Match basenames first, falling back to full paths if none match."""
     pattern_lower = pattern.lower()
-    return [f for f in files if pattern_lower in os.path.basename(f).lower()]
+    basename_matches = [
+        f for f in files if pattern_lower in os.path.basename(f).lower()
+    ]
+    if basename_matches:
+        return basename_matches
+    return [f for f in files if pattern_lower in f.lower()]
 
 
 def git_add(files):
@@ -49,7 +57,8 @@ def main():
         box_line("   Usage: ga <pattern> [pattern2 ...]")
         box_line("          ga .                  add everything")
         box_line()
-        box_line("   Matches changed files whose basename contains <pattern>.")
+        box_line("   Matches unstaged/untracked files by basename first.")
+        box_line("   If no basenames match, searches full paths for <pattern>.")
         box_line("   Flags and '.' are passed straight to 'git add'.")
         box_line()
         box_line("   ── git add --help ──")
