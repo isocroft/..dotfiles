@@ -9,7 +9,7 @@ ZSH_THEME="robbyrussell"
 source $ZSH/oh-my-zsh.sh
 
 if [[ -n "$SSH_CLIENT" || -n "$SSH_TTY" ]]; then
-  PROMPT="🫣 $PROMPT"
+  PROMPT="🫣 [%m] $PROMPT"
 fi
 
 # git aliases
